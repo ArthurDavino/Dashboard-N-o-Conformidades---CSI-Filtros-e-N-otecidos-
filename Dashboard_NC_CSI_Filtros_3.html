@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Não Conformidades — CSI Filtros</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0A1628; color: #fff; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: #0D1B3E; border-bottom: 3px solid #028090; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+  .header-left h1 { font-size: 18px; font-weight: 600; color: #fff; }
+  .header-left p { font-size: 12px; color: #8A9BB5; margin-top: 3px; }
+  .badge { font-size: 11px; padding: 4px 12px; border-radius: 20px; background: rgba(2,192,154,0.15); color: #02C39A; border: 1px solid #02C39A; font-weight: 600; }
+
+  /* FILTROS */
+  .filters { background: #0D1B3E; padding: 0.75rem 2rem; display: flex; gap: 16px; align-items: center; border-bottom: 1px solid #1E3A5F; }
+  .filters label { font-size: 12px; color: #8A9BB5; }
+  .filters select { background: #132240; color: #fff; border: 1px solid #028090; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; outline: none; }
+  .filters select:hover { border-color: #02C39A; }
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+
+  /* BODY */
+  .body { padding: 1.5rem 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi { background: #132240; border-radius: 10px; padding: 1.1rem 1.25rem; border-top: 3px solid; position: relative; overflow: hidden; }
+  .kpi::after { content: ''; position: absolute; right: -10px; top: -10px; width: 60px; height: 60px; border-radius: 50%; opacity: 0.06; }
+  .kpi-1 { border-color: #028090; } .kpi-1::after { background: #028090; }
+  .kpi-2 { border-color: #E8A317; } .kpi-2::after { background: #E8A317; }
+  .kpi-3 { border-color: #E24B4A; } .kpi-3::after { background: #E24B4A; }
+  .kpi-4 { border-color: #02C39A; } .kpi-4::after { background: #02C39A; }
+  .kpi-label { font-size: 11px; color: #8A9BB5; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .kpi-1 .kpi-value { color: #028090; }
+  .kpi-2 .kpi-value { color: #E8A317; }
+  .kpi-3 .kpi-value { color: #E24B4A; }
+  .kpi-4 .kpi-value { color: #02C39A; }
+  .kpi-sub { font-size: 11px; color: #8A9BB5; }
+
+  /* CARDS DE GRÁFICOS */
+  .row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { background: #132240; border-radius: 10px; padding: 1.25rem; border: 1px solid #1E3A5F; }
+  .card-title { font-size: 12px; font-weight: 600; color: #8A9BB5; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .card-sub { font-size: 11px; color: #4A6080; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* TABELA TOP PRODUTOS */
+  .prod-list { display: flex; flex-direction: column; gap: 8px; }
+  .prod-row { display: flex; align-items: center; gap: 10px; }
+  .prod-name { font-size: 12px; color: #cdd6e0; width: 170px; flex-shrink: 0; }
+  .prod-bar-wrap { flex: 1; background: #0D1B3E; border-radius: 4px; height: 10px; overflow: hidden; }
+  .prod-bar { height: 10px; border-radius: 4px; background: #028090; transition: width 0.6s ease; }
+  .prod-count { font-size: 12px; font-weight: 700; color: #02C39A; min-width: 24px; text-align: right; }
+
+  /* CUSTO POR ORIGEM */
+  .custo-list { display: flex; flex-direction: column; gap: 14px; }
+  .custo-row { display: flex; flex-direction: column; gap: 5px; }
+  .custo-top { display: flex; justify-content: space-between; }
+  .custo-label { font-size: 12px; color: #cdd6e0; }
+  .custo-val { font-size: 12px; font-weight: 700; color: #fff; }
+  .custo-bar-wrap { background: #0D1B3E; border-radius: 4px; height: 10px; overflow: hidden; }
+  .custo-bar { height: 10px; border-radius: 4px; transition: width 0.6s ease; }
+
+  /* ALERT BOX */
+  .alert { background: rgba(232,163,23,0.08); border: 1px solid rgba(232,163,23,0.3); border-radius: 8px; padding: 0.75rem 1rem; font-size: 12px; color: #E8A317; display: flex; align-items: flex-start; gap: 8px; }
+  .alert svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 1rem; font-size: 11px; color: #4A6080; border-top: 1px solid #1E3A5F; margin-top: 0.5rem; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2,1fr); }
+    .row2, .row3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>📊 Dashboard de Não Conformidades — CSI Filtros e Nãotecidos</h1>
+    <p>Departamento de Qualidade &nbsp;·&nbsp; Jan/2021 – Mar/2024 &nbsp;·&nbsp; 39 registros</p>
+  </div>
+  <span class="badge">✓ 100% Concluídos</span>
+</div>
+
+<div class="filters">
+  <div class="filter-group">
+    <label>🔍 Origem:</label>
+    <select id="filtroOrigem" onchange="atualizar()">
+      <option value="Todos">Todos</option>
+      <option value="Cliente">Cliente</option>
+      <option value="Fornecedor">Fornecedor</option>
+      <option value="Interno">Interno</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>📅 Ano:</label>
+    <select id="filtroAno" onchange="atualizar()">
+      <option value="Todos">Todos</option>
+      <option value="2021">2021</option>
+      <option value="2022">2022</option>
+      <option value="2023">2023</option>
+      <option value="2024">2024</option>
+    </select>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="kpi kpi-1">
+      <div class="kpi-label">Total de NCs</div>
+      <div class="kpi-value" id="kTotal">39</div>
+      <div class="kpi-sub">Jan/2021 – Mar/2024</div>
+    </div>
+    <div class="kpi kpi-2">
+      <div class="kpi-label">Custo Total (R$)</div>
+      <div class="kpi-value" id="kCusto">46.723</div>
+      <div class="kpi-sub">Impacto financeiro</div>
+    </div>
+    <div class="kpi kpi-3">
+      <div class="kpi-label">Peças Não Conformes</div>
+      <div class="kpi-value" id="kPecas">3.316</div>
+      <div class="kpi-sub">Unidades afetadas</div>
+    </div>
+    <div class="kpi kpi-4">
+      <div class="kpi-label">Tempo Médio</div>
+      <div class="kpi-value" id="kTempo">30 dias</div>
+      <div class="kpi-sub">Resolução por NC</div>
+    </div>
+  </div>
+
+  <!-- Gráfico de barras + Pizza -->
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">NCs por Mês</div>
+      <div class="card-sub">Distribuição mensal de não conformidades por origem</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartMes"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribuição por Origem</div>
+      <div class="card-sub">Proporção de NCs por categoria</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartOrigem"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Produtos + Custo por Origem -->
+  <div class="row3">
+    <div class="card">
+      <div class="card-title">Top Produtos com Mais NCs</div>
+      <div class="card-sub">Produtos com maior número de registros no período</div>
+      <div class="prod-list" id="prodList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Custo por Origem (R$)</div>
+      <div class="card-sub">Impacto financeiro comparativo entre origens</div>
+      <div class="custo-list" id="custoList"></div>
+      <div style="margin-top:1.25rem;">
+        <div class="card-title">Custo por Ano (R$)</div>
+        <div class="card-sub">Evolução do impacto financeiro anual</div>
+        <div class="chart-wrap" style="height:130px">
+          <canvas id="chartAno"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert insight -->
+  <div class="alert">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="#E8A317" stroke-width="2" stroke-linecap="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+    <span><strong>Insight principal:</strong> Fornecedores concentram <strong>65% do custo total (R$ 30.464)</strong> representando apenas 33% dos registros — maior risco financeiro e prioridade de ação corretiva.</span>
+  </div>
+
+</div>
+
+<div class="footer">
+  CSI Filtros e Nãotecidos &nbsp;·&nbsp; Departamento de Qualidade &nbsp;·&nbsp; Projeto DNC — Analista de BI · 2024
+</div>
+
+<script>
+const DADOS = [
+  {mes:"2021-01",ano:2021,origem:"Cliente",qtd:20,custo:200,produto:"PF-5240"},
+  {mes:"2021-02",ano:2021,origem:"Cliente",qtd:25,custo:0,produto:"Fio PR-40"},
+  {mes:"2021-03",ano:2021,origem:"Cliente",qtd:50,custo:120,produto:"FV30"},
+  {mes:"2021-04",ano:2021,origem:"Cliente",qtd:60,custo:134,produto:"UE300"},
+  {mes:"2021-05",ano:2021,origem:"Cliente",qtd:12,custo:956,produto:"Coletor de Pó QFM005"},
+  {mes:"2021-06",ano:2021,origem:"Cliente",qtd:30,custo:1487,produto:"Filtro Bag QFB"},
+  {mes:"2021-07",ano:2021,origem:"Fornecedor",qtd:24,custo:3156,produto:"Backsheet 130mm"},
+  {mes:"2021-08",ano:2021,origem:"Fornecedor",qtd:525,custo:3156,produto:"Lateral FFT"},
+  {mes:"2021-09",ano:2021,origem:"Fornecedor",qtd:23,custo:515,produto:"Lateral Rígida 35mm"},
+  {mes:"2021-10",ano:2021,origem:"Interno",qtd:1,custo:646,produto:"Lateral Rígida 35mm"},
+  {mes:"2021-11",ano:2021,origem:"Cliente",qtd:60,custo:134,produto:"UE300"},
+  {mes:"2021-12",ano:2021,origem:"Cliente",qtd:12,custo:956,produto:"Coletor de Pó QFM005"},
+  {mes:"2022-01",ano:2022,origem:"Cliente",qtd:30,custo:1487,produto:"Filtro Bag QFB"},
+  {mes:"2022-02",ano:2022,origem:"Fornecedor",qtd:24,custo:3156,produto:"Backsheet 130mm"},
+  {mes:"2022-03",ano:2022,origem:"Fornecedor",qtd:525,custo:3156,produto:"Lateral FFT"},
+  {mes:"2022-04",ano:2022,origem:"Fornecedor",qtd:23,custo:515,produto:"Lateral Rígida 35mm"},
+  {mes:"2022-05",ano:2022,origem:"Interno",qtd:1,custo:646,produto:"Lateral Rígida 35mm"},
+  {mes:"2022-06",ano:2022,origem:"Cliente",qtd:60,custo:134,produto:"UE300"},
+  {mes:"2022-07",ano:2022,origem:"Cliente",qtd:12,custo:956,produto:"Coletor de Pó QFM005"},
+  {mes:"2022-08",ano:2022,origem:"Cliente",qtd:30,custo:1487,produto:"Filtro Bag QFB"},
+  {mes:"2022-09",ano:2022,origem:"Fornecedor",qtd:24,custo:3156,produto:"Backsheet 130mm"},
+  {mes:"2022-10",ano:2022,origem:"Fornecedor",qtd:525,custo:3156,produto:"Lateral FFT"},
+  {mes:"2022-11",ano:2022,origem:"Fornecedor",qtd:23,custo:515,produto:"Lateral Rígida 35mm"},
+  {mes:"2022-12",ano:2022,origem:"Interno",qtd:1,custo:646,produto:"Lateral Rígida 35mm"},
+  {mes:"2023-01",ano:2023,origem:"Interno",qtd:300,custo:150,produto:"Pleatex"},
+  {mes:"2023-02",ano:2023,origem:"Cliente",qtd:20,custo:200,produto:"PF-5240"},
+  {mes:"2023-03",ano:2023,origem:"Cliente",qtd:25,custo:0,produto:"Fio PR-40"},
+  {mes:"2023-04",ano:2023,origem:"Cliente",qtd:50,custo:120,produto:"FV30"},
+  {mes:"2023-05",ano:2023,origem:"Cliente",qtd:60,custo:134,produto:"UE300"},
+  {mes:"2023-06",ano:2023,origem:"Cliente",qtd:12,custo:956,produto:"Coletor de Pó QFM005"},
+  {mes:"2023-07",ano:2023,origem:"Cliente",qtd:30,custo:1487,produto:"Filtro Bag QFB"},
+  {mes:"2023-08",ano:2023,origem:"Fornecedor",qtd:24,custo:3156,produto:"Backsheet 130mm"},
+  {mes:"2023-09",ano:2023,origem:"Fornecedor",qtd:525,custo:3156,produto:"Lateral FFT"},
+  {mes:"2023-10",ano:2023,origem:"Fornecedor",qtd:23,custo:515,produto:"Lateral Rígida 35mm"},
+  {mes:"2023-11",ano:2023,origem:"Interno",qtd:1,custo:646,produto:"Lateral Rígida 35mm"},
+  {mes:"2023-12",ano:2023,origem:"Cliente",qtd:60,custo:134,produto:"UE300"},
+  {mes:"2024-01",ano:2024,origem:"Cliente",qtd:12,custo:956,produto:"Coletor de Pó QFM005"},
+  {mes:"2024-02",ano:2024,origem:"Cliente",qtd:30,custo:1487,produto:"Filtro Bag QFB"},
+  {mes:"2024-03",ano:2024,origem:"Fornecedor",qtd:24,custo:3156,produto:"Backsheet 130mm"},
+];
+
+const COR = { Cliente:"#028090", Fornecedor:"#E8A317", Interno:"#02C39A" };
+let chartMes, chartOrigem, chartAno;
+
+function filtrar() {
+  const o = document.getElementById("filtroOrigem").value;
+  const a = document.getElementById("filtroAno").value;
+  return DADOS.filter(d => (o==="Todos"||d.origem===o) && (a==="Todos"||d.ano===+a));
+}
+
+function fmtNum(n) { return n.toLocaleString("pt-BR"); }
+
+function atualizar() {
+  const f = filtrar();
+  const total = f.length;
+  const custo = f.reduce((s,d)=>s+d.custo,0);
+  const pecas = f.reduce((s,d)=>s+d.qtd,0);
+
+  document.getElementById("kTotal").textContent = total;
+  document.getElementById("kCusto").textContent = fmtNum(custo);
+  document.getElementById("kPecas").textContent = fmtNum(pecas);
+
+  // Barras por mês
+  const meses = [...new Set(f.map(d=>d.mes))].sort();
+  const origens = ["Cliente","Fornecedor","Interno"];
+  chartMes.data.labels = meses.map(m=>{ const[y,mo]=m.split("-"); return mo+"/"+y.slice(2); });
+  chartMes.data.datasets = origens.map(orig=>({
+    label: orig,
+    data: meses.map(m=>f.filter(d=>d.mes===m&&d.origem===orig).length),
+    backgroundColor: COR[orig],
+    borderWidth: 0,
+    borderRadius: 3,
+  }));
+  chartMes.update();
+
+  // Pizza origem
+  const cOrig = origens.map(o=>f.filter(d=>d.origem===o).length);
+  chartOrigem.data.datasets[0].data = cOrig;
+  chartOrigem.update();
+
+  // Custo por origem
+  const custoOrig = origens.map(o=>f.filter(d=>d.origem===o).reduce((s,d)=>s+d.custo,0));
+  const maxCusto = Math.max(...custoOrig);
+  document.getElementById("custoList").innerHTML = origens.map((o,i)=>`
+    <div class="custo-row">
+      <div class="custo-top">
+        <span class="custo-label">${o}</span>
+        <span class="custo-val">R$ ${fmtNum(custoOrig[i])}</span>
+      </div>
+      <div class="custo-bar-wrap">
+        <div class="custo-bar" style="width:${maxCusto?custoOrig[i]/maxCusto*100:0}%;background:${COR[o]}"></div>
+      </div>
+    </div>
+  `).join("");
+
+  // Custo por ano
+  const anos = [...new Set(f.map(d=>d.ano))].sort();
+  chartAno.data.labels = anos.map(String);
+  chartAno.data.datasets[0].data = anos.map(a=>f.filter(d=>d.ano===a).reduce((s,d)=>s+d.custo,0));
+  chartAno.update();
+
+  // Top produtos
+  const prodMap = {};
+  f.forEach(d=>{ prodMap[d.produto]=(prodMap[d.produto]||0)+1; });
+  const sorted = Object.entries(prodMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxP = sorted[0]?.[1]||1;
+  document.getElementById("prodList").innerHTML = sorted.map(([p,q])=>`
+    <div class="prod-row">
+      <span class="prod-name" title="${p}">${p.length>22?p.slice(0,22)+"…":p}</span>
+      <div class="prod-bar-wrap"><div class="prod-bar" style="width:${q/maxP*100}%"></div></div>
+      <span class="prod-count">${q}</span>
+    </div>
+  `).join("");
+}
+
+function init() {
+  const gridColor = "rgba(255,255,255,0.05)";
+  const tickColor = "#8A9BB5";
+
+  chartMes = new Chart(document.getElementById("chartMes"),{
+    type:"bar",
+    data:{ labels:[], datasets:[] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:tickColor, font:{size:11} } }, tooltip:{ mode:"index", intersect:false } },
+      scales:{
+        x:{ stacked:true, ticks:{color:tickColor,font:{size:10},maxRotation:45}, grid:{color:gridColor} },
+        y:{ stacked:true, beginAtZero:true, ticks:{color:tickColor,font:{size:10},stepSize:1}, grid:{color:gridColor} }
+      }
+    }
+  });
+
+  chartOrigem = new Chart(document.getElementById("chartOrigem"),{
+    type:"doughnut",
+    data:{
+      labels:["Cliente","Fornecedor","Interno"],
+      datasets:[{ data:[21,13,5], backgroundColor:["#028090","#E8A317","#02C39A"], borderWidth:0, hoverOffset:6 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:"bottom", labels:{ color:tickColor, font:{size:11}, padding:12 } },
+        tooltip:{ callbacks:{ label: ctx=>`${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed/filtrar().length*100)}%)` } }
+      },
+      cutout:"62%"
+    }
+  });
+
+  chartAno = new Chart(document.getElementById("chartAno"),{
+    type:"bar",
+    data:{
+      labels:["2021","2022","2023","2024"],
+      datasets:[{ data:[11460,19010,10654,5599], backgroundColor:["#028090","#E8A317","#02C39A","#E24B4A"], borderWidth:0, borderRadius:3 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: ctx=>`R$ ${fmtNum(ctx.parsed.y)}` } } },
+      scales:{
+        x:{ ticks:{color:tickColor,font:{size:10}}, grid:{color:gridColor} },
+        y:{ beginAtZero:true, ticks:{ color:tickColor, font:{size:10}, callback: v=>"R$"+Math.round(v/1000)+"k" }, grid:{color:gridColor} }
+      }
+    }
+  });
+
+  atualizar();
+}
+
+init();
+</script>
+</body>
+</html>
